@@ -1,12 +1,14 @@
 package com.gymai.backend.entity;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
 @Data
-@Table(name = "personal_record")
+@Table(name = "personal_record", uniqueConstraints = 
+@UniqueConstraint(columnNames = {"user_id", "exercise_id"}))
 public class PersonalRecord {
 
     @Id
@@ -14,20 +16,24 @@ public class PersonalRecord {
     @Column(name = "id")
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id", nullable = false) 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id") 
     private User user;
 
-    @ManyToOne
-    @JoinColumn(name = "exercise_id", nullable = false)  
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "exercise_id")  
     private Exercise exercise;
 
-    @Column(name = "max_weight")
-    private Double maxWeight;
+    @Column(name = "weight", nullable = false)
+    private Double weight;
 
-    @Column(name = "reps")
+    @Column(name = "reps", nullable = false)
     private Integer reps;
 
-    @Column(name = "achieved_on")
-    private LocalDate achievedOn;
+    @Column(name = "achieved_at", nullable = false)
+    private LocalDateTime achievedAt;
+
+    @ManyToOne
+    @JoinColumn(name = "workout_entry_id")
+    private WorkoutEntry workoutEntry;
 }
