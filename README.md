@@ -2,7 +2,7 @@
 
 JackZilla is a full-stack fitness platform with a built-in AI coach. Track workouts and personal records, get AI-generated training plans, and receive proactive coaching when your progress stalls — all in a sleek, mobile-first app.
 
-> **Status:** ✅ **v1 is feature-complete.** Auth and onboarding, workout tracking, personal records, the AI coach (with its three sub-agents), stagnation detection, and the home dashboard are all built and working end-to-end. The only thing left before launch is **deployment**. v2 features (below) come after that.
+> **Status:** ✅ **v1 is feature-complete.** Auth and onboarding, workout tracking, personal records, the AI coach (with its three sub-agents), stagnation detection, and the home dashboard are all built and working end-to-end. The only thing left is **deployment**. v2 features (below) come after that.
 
 ---
 
