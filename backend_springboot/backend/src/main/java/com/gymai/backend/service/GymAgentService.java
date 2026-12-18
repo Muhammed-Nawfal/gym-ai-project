@@ -616,6 +616,10 @@ public class GymAgentService {
 
         Session session = openSession(userId, sessionId, initialState, history);
 
+        // Whatever plan or insight is already in the session's state came from an earlier message.
+        Object planBefore = session.state().get("proposedWorkoutPlan");
+        Object insightBefore = session.state().get("resolvableInsight");
+
         logger.info("=== [chat debug] session {} has {} prior events before sending: \"{}\"",
                 sessionId, session.events().size(), message);
         for (Event e : session.events()) {
@@ -648,11 +652,11 @@ public class GymAgentService {
         Session updatedSession = runner.sessionService()
             .getSession(runner.appName(), session.userId(), session.id(), Optional.empty())
             .blockingGet();
-        Object proposedPlan = updatedSession.state().get("proposedWorkoutPlan");
-        updatedSession.state().remove("proposedWorkoutPlan");
-
-        Object resolvableInsight = updatedSession.state().get("resolvableInsight");
-        updatedSession.state().remove("resolvableInsight");
+        // getSession hands back a COPY of the stored state, so removing a key from it never clears the real one.
+        // The old code relied on that and kept re-attaching the last plan to every later reply. Instead, only a
+        // plan or insight that is a different object from the one we saw before this message is new.
+        Object proposedPlan = newThisTurn(planBefore, updatedSession.state().get("proposedWorkoutPlan"));
+        Object resolvableInsight = newThisTurn(insightBefore, updatedSession.state().get("resolvableInsight"));
 
         String replyText = reply.toString();
         if (replyText.isBlank()) {
@@ -663,6 +667,11 @@ public class GymAgentService {
         }
 
         return new ChatResult(replyText, proposedPlan, resolvableInsight);
+    }
+
+    /** The value stored after a turn, or null if it is just the one that was already there before it. */
+    public static Object newThisTurn(Object before, Object after) {
+        return after == before ? null : after;
     }
 
     public record ChatResult(String reply, Object proposedWorkoutPlan, Object resolvableInsight) {}

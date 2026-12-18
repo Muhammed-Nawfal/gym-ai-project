@@ -63,4 +63,40 @@ class JackMemoryRestoreTest extends AbstractApiTest {
         assertEquals(1, again.events().size());
         assertSame(first.id(), again.id());
     }
+
+    /**
+     * Regression: the leg workout card kept re-appearing under every later reply, because the plan stayed in the
+     * session state after it was shown. Only a plan that is new in this turn may be attached to the reply.
+     */
+    @Test
+    void anOldPlanIsNotAttachedToLaterReplies() throws Exception {
+        com.google.adk.sessions.InMemorySessionService sessions = new com.google.adk.sessions.InMemorySessionService();
+        Session s = sessions.createSession("app", "u", new java.util.concurrent.ConcurrentHashMap<>(Map.of("userId", "1")), "c").blockingGet();
+
+        Object legPlan = Map.of("workouts", List.of("legs"));
+        java.util.concurrent.ConcurrentHashMap<String, Object> delta = new java.util.concurrent.ConcurrentHashMap<>();
+        delta.put("proposedWorkoutPlan", legPlan);
+        sessions.appendEvent(s, Event.builder().id(Event.generateEventId()).author("jack")
+            .actions(com.google.adk.events.EventActions.builder().stateDelta(delta).build()).build()).blockingGet();
+
+        // Turn 1 (the leg plan is proposed): nothing before, plan after -> attached.
+        Object before1 = null;
+        Object after1 = sessions.getSession("app", "u", "c", java.util.Optional.empty()).blockingGet().state().get("proposedWorkoutPlan");
+        assertSame(legPlan, GymAgentService.newThisTurn(before1, after1));
+
+        // Turn 2 (an abs question, no new plan): the leg plan is still in the stored state, but is not new.
+        Object before2 = sessions.getSession("app", "u", "c", java.util.Optional.empty()).blockingGet().state().get("proposedWorkoutPlan");
+        Object after2 = sessions.getSession("app", "u", "c", java.util.Optional.empty()).blockingGet().state().get("proposedWorkoutPlan");
+        assertEquals(null, GymAgentService.newThisTurn(before2, after2));
+
+        // Turn 3 (an abs plan is proposed): a different object -> attached.
+        Object absPlan = Map.of("workouts", List.of("abs"));
+        delta.clear();
+        delta.put("proposedWorkoutPlan", absPlan);
+        Object before3 = sessions.getSession("app", "u", "c", java.util.Optional.empty()).blockingGet().state().get("proposedWorkoutPlan");
+        sessions.appendEvent(s, Event.builder().id(Event.generateEventId()).author("jack")
+            .actions(com.google.adk.events.EventActions.builder().stateDelta(delta).build()).build()).blockingGet();
+        Object after3 = sessions.getSession("app", "u", "c", java.util.Optional.empty()).blockingGet().state().get("proposedWorkoutPlan");
+        assertSame(absPlan, GymAgentService.newThisTurn(before3, after3));
+    }
 }
