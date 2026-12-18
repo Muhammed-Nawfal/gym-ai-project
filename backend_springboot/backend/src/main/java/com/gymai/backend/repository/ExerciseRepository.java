@@ -23,11 +23,4 @@ public interface ExerciseRepository extends JpaRepository<Exercise, Long>{
             """, nativeQuery = true)
     Optional<Exercise> findClosestByNameForUser(@Param("userId") Long userId, @Param("name") String name);
 
-    @Query(value = """
-            SELECT e.* FROM exercise e
-            WHERE similarity(e.name, :name) > 0.3
-            ORDER BY similarity(e.name, :name) DESC
-            LIMIT 1
-            """, nativeQuery = true)
-    Optional<Exercise> findClosestByNameGlobal(@Param("name") String name);
 }

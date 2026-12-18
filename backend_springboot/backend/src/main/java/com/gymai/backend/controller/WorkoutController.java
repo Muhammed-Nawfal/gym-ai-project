@@ -21,6 +21,7 @@ import com.gymai.backend.entity.WorkoutExercise;
 import com.gymai.backend.repository.ExerciseRepository;
 import com.gymai.backend.repository.UserRepository;
 import com.gymai.backend.security.AccessGuard;
+import com.gymai.backend.service.ExerciseNameMatcher;
 import com.gymai.backend.service.WorkoutService;
 
 import lombok.RequiredArgsConstructor;
@@ -90,8 +91,10 @@ public class WorkoutController {
         List<WorkoutExercise> workoutExercises = new ArrayList<>();
         List<String> skippedExercises = new ArrayList<>();
         int orderIndex = 0;
+        User me = userRepository.findByEmail(auth.getName()).orElse(null);
+        List<Exercise> library = new ArrayList<>(exerciseRepository.findAll());
         for (ProposedExerciseDto proposed : request.exercises()) {
-            Exercise exercise = exerciseRepository.findClosestByNameGlobal(proposed.getExerciseName())
+            Exercise exercise = ExerciseNameMatcher.find(proposed.getExerciseName(), library, me == null ? null : me.getId())
                     .orElse(null);
 
             if (exercise == null) {
@@ -102,13 +105,13 @@ public class WorkoutController {
                     continue;
                 }
 
-                User me = userRepository.findByEmail(auth.getName()).orElse(null);
                 Exercise newExercise = new Exercise();
                 newExercise.setName(proposed.getExerciseName());
                 newExercise.setPrimaryMuscleGroup(proposed.getPrimaryMuscleGroup());
                 newExercise.setSecondaryMuscleGroup(proposed.getSecondaryMuscleGroup());
                 newExercise.setCreatedBy(me);
                 exercise = exerciseRepository.save(newExercise);
+                library.add(exercise); // a later exercise with the same name in this plan reuses it
             }
 
             WorkoutExercise we = new WorkoutExercise();
