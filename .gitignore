@@ -16,6 +16,9 @@ application-secrets.properties
 # MacOS
 .DS_Store
 
+# Personal deployment notes (kept locally, not in the repo)
+DEPLOYMENT.md
+
 # General
 *.iml
 .idea/
