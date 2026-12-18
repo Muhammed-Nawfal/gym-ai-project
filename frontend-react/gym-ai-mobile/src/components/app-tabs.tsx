@@ -33,7 +33,7 @@ export default function AppTabs() {
       <Tabs.Screen
         name="coach"
         options={{
-          title: 'Coach',
+          title: 'Jack',
           tabBarIcon: ({ color, size}) => <Bot color={color} size={size} />
         }}
       />
