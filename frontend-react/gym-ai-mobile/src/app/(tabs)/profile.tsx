@@ -215,15 +215,15 @@ export default function Profile() {
           <TextField
             label="Username"
             value={formData.userName ?? ""}
-            editable={isEditing}
-            onChange={(v) => handleChange("userName", v)}
+            editable={false}
+            onChange={() => {}}
           />
           <TextField
             label="Email"
             value={formData.email ?? ""}
-            editable={isEditing}
+            editable={false}
             type="email"
-            onChange={(v) => handleChange("email", v)}
+            onChange={() => {}}
           />
           <TextField
             label="Date of Birth"
