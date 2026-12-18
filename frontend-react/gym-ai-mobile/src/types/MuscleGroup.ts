@@ -3,6 +3,7 @@ export const MuscleGroup = {
   BACK: "BACK",
   BICEP: "BICEP",
   TRICEP: "TRICEP",
+  FOREARMS: "FOREARMS",
   SHOULDERS: "SHOULDERS",
   LEG: "LEG",
   CORE: "CORE",

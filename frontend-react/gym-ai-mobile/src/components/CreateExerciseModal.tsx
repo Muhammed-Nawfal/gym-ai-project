@@ -65,6 +65,7 @@ const CreateExerciseModal: React.FC<CreateExerciseModalProps> = ({ onClose, onCr
     { value: MuscleGroup.BACK, label: "Back" },
     { value: MuscleGroup.BICEP, label: "Bicep" },
     { value: MuscleGroup.TRICEP, label: "Tricep" },
+    { value: MuscleGroup.FOREARMS, label: "Forearms" },
     { value: MuscleGroup.SHOULDERS, label: "Shoulder" },
     { value: MuscleGroup.LEG, label: "Leg" },
     { value: MuscleGroup.CORE, label: "Core" },

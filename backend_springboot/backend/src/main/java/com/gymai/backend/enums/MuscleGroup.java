@@ -5,6 +5,7 @@ public enum MuscleGroup {
     BACK,
     BICEP,
     TRICEP,
+    FOREARMS,
     SHOULDERS,
     LEG,
     CORE

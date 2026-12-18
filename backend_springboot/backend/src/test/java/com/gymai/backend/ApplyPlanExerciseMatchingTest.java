@@ -103,4 +103,24 @@ class ApplyPlanExerciseMatchingTest extends AbstractApiTest {
         assertEquals("Cable Pallof Press", exercises.get(2).get("exerciseName").asText());
         assertTrue(json.readTree(response).get("skippedExercises").isEmpty());
     }
+
+    @Test
+    void forearmsCanBeUsedAsAMuscleGroup() throws Exception {
+        User user = newUser("Gripper");
+        String body = """
+            {"workoutName":"Grip Day","exercises":[
+              {"exerciseName":"Wrist Curl","sets":3,"targetReps":15,"restSeconds":60,
+               "primaryMuscleGroup":"FOREARMS","secondaryMuscleGroup":"BICEP"}]}
+            """;
+        String response = mvc.perform(post("/api/workout/apply-plan")
+                .header("Authorization", bearer(user)).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        long workoutId = json.readTree(response).get("workout").get("id").asLong();
+        em.flush();
+        em.clear();
+        String details = mvc.perform(get("/api/workout/" + workoutId + "/details").header("Authorization", bearer(user)))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertEquals("FOREARMS", json.readTree(details).get("exercises").get(0).get("primaryMuscleGroup").asText());
+    }
 }

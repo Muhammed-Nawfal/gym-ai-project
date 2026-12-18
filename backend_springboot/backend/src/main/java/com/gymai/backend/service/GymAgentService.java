@@ -533,7 +533,7 @@ public class GymAgentService {
             @Schema(description = "Every workout in the approved plan, in order. A single-workout change "
                     + "has one entry; a full split (e.g. Push/Pull/Legs, or a 4-day Upper/Lower) has one "
                     + "entry per workout day — all in this same list, in this same call. For every exercise, "
-                    + "always set primaryMuscleGroup to exactly one of: CHEST, BACK, BICEP, TRICEP, SHOULDERS, "
+                    + "always set primaryMuscleGroup to exactly one of: CHEST, BACK, BICEP, TRICEP, FOREARMS, SHOULDERS, "
                     + "LEG, CORE — whichever that exercise primarily targets. Set secondaryMuscleGroup the same way "
                     + "if there's an obvious secondary target, otherwise omit it. This is required even for "
                     + "exercises you're confident already exist, since it's used to create the exercise in the "
