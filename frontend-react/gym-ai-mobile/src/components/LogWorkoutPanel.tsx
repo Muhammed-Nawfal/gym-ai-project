@@ -26,8 +26,8 @@ import client from "../api/client";
 import type { SessionExerciseDto, SessionSetDto, StartWorkoutResponse } from "../api/types";
 import { useAuth } from "../context/AuthContext";
 import ChooseExercisesModal from "./ChooseExercisesModal";
+import RemoveExerciseDialog from "./RemoveExerciseDialog";
 import { appColors, blackAlpha, dangerAlpha, goldAlpha, whiteAlpha } from "../constants/appColors";
-import { showAlert } from "../utils/alert";
 
 type LogWorkoutPanelProps = {
   session: StartWorkoutResponse;
@@ -93,6 +93,11 @@ export default function LogWorkoutPanel({
   const [savingSetIds, setSavingSetIds] = useState<Set<number>>(new Set());
   const [savingNotesIds, setSavingNotesIds] = useState<Set<number>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  // The exercise the user tapped "remove" on, and whether the "how to remove" dialog is showing. The target is
+  // kept after the dialog closes so its title doesn't go blank during the fade-out.
+  const [removeTarget, setRemoveTarget] = useState<{ id: number; name: string } | null>(null);
+  const [removeOpen, setRemoveOpen] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   const [restEditForId, setRestEditForId] = useState<number | null>(null);
   const [restDraftSeconds, setRestDraftSeconds] = useState<Record<number, string>>({});
@@ -347,10 +352,15 @@ export default function LogWorkoutPanel({
     }
   };
 
-  const removeExercise = async (workoutEntryExerciseId: number) => {
+  // alsoFromWorkout: also delete it from the saved workout this session was started from.
+  const removeExercise = async (workoutEntryExerciseId: number, alsoFromWorkout: boolean) => {
     setError(null);
+    setRemoving(true);
     try {
-      await client.delete(`/api/workout-sessions/exercises/${workoutEntryExerciseId}`, { headers: authHeaders });
+      await client.delete(
+        `/api/workout-sessions/exercises/${workoutEntryExerciseId}${alsoFromWorkout ? "?removeFromWorkout=true" : ""}`,
+        { headers: authHeaders }
+      );
 
       setWorking((prev) => ({
         ...prev,
@@ -358,20 +368,18 @@ export default function LogWorkoutPanel({
           (ex: SessionExerciseDto) => ex.workoutEntryExerciseId !== workoutEntryExerciseId
         ),
       }));
-    } catch {
-      setError("Failed to remove exercise.");
+      setRemoveOpen(false);
+    } catch (err: any) {
+      setRemoveOpen(false);
+      setError(err?.response?.data?.error ?? "Failed to remove exercise.");
+    } finally {
+      setRemoving(false);
     }
   };
 
   const confirmRemoveExercise = (workoutEntryExerciseId: number, exerciseName: string) => {
-    showAlert(
-      `Remove ${exerciseName}?`,
-      "This removes it from this session only - it won't affect the workout's saved template.",
-      [
-        { text: "Cancel", style: "cancel" },
-        { text: "Remove", style: "destructive", onPress: () => removeExercise(workoutEntryExerciseId) },
-      ]
-    );
+    setRemoveTarget({ id: workoutEntryExerciseId, name: exerciseName });
+    setRemoveOpen(true);
   };
 
   const updateExercise = async (workoutEntryExId: number, patch: UpdateExercisePayload) => {
@@ -718,6 +726,16 @@ export default function LogWorkoutPanel({
         <Plus color={appColors.black} size={16} />
         <Text style={styles.btnPrimaryText}>Add Exercise</Text>
       </TouchableOpacity>
+
+      <RemoveExerciseDialog
+        open={removeOpen}
+        exerciseName={removeTarget?.name ?? ""}
+        workoutName={working.workoutName}
+        busy={removing}
+        onClose={() => setRemoveOpen(false)}
+        onRemoveFromSession={() => removeTarget && removeExercise(removeTarget.id, false)}
+        onRemoveFromWorkout={() => removeTarget && removeExercise(removeTarget.id, true)}
+      />
 
       {chooseExerciseOpen && (
         <ChooseExercisesModal

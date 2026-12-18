@@ -157,8 +157,13 @@ public class WorkoutSessionService {
     // only ever runs pre-finish, so no such reference can exist yet.
     // WorkoutEntryExercise.sets has cascade=ALL + orphanRemoval, so deleting
     // the exercise cleans up its sets automatically.
+    //
+    // alsoRemoveFromWorkout = false: only this session loses the exercise; the saved workout keeps it.
+    // alsoRemoveFromWorkout = true:  the same exercise is also deleted from the saved workout (the template
+    // this session was started from), so it won't be there next time. Both happen in one transaction.
+    // (The caller must already have checked that the saved workout belongs to the user and is editable.)
     @Transactional
-    public void removeExerciseFromSession(Long workoutEntryExerciseId) {
+    public void removeExerciseFromSession(Long workoutEntryExerciseId, boolean alsoRemoveFromWorkout) {
         WorkoutEntryExercise ex = workoutEntryExerciseRepository.findById(workoutEntryExerciseId)
             .orElseThrow(() -> new IllegalArgumentException("WorkoutEntryExercise not found with id: " + workoutEntryExerciseId));
 
@@ -166,7 +171,20 @@ public class WorkoutSessionService {
             throw new IllegalArgumentException("Cannot remove an exercise from a completed session");
         }
 
+        Long workoutId = ex.getWorkoutEntry().getWorkout().getId();
+        Long exerciseId = ex.getExercise().getId();
+
         workoutEntryExerciseRepository.delete(ex);
+
+        if (alsoRemoveFromWorkout) {
+            workoutExerciseRepository.findByWorkoutIdAndExerciseId(workoutId, exerciseId)
+                .ifPresent(workoutExerciseRepository::delete);
+        }
+    }
+
+    @Transactional
+    public void removeExerciseFromSession(Long workoutEntryExerciseId) {
+        removeExerciseFromSession(workoutEntryExerciseId, false);
     }
 
     //Adding an exercise while working out

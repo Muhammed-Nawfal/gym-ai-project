@@ -2,6 +2,7 @@ package com.gymai.backend.controller;
 
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,7 +11,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.gymai.backend.dto.AddExerciseToSessionRequest;
 import com.gymai.backend.dto.SessionExerciseDto;
@@ -19,9 +22,11 @@ import com.gymai.backend.dto.StartWorkoutRequest;
 import com.gymai.backend.dto.StartWorkoutResponse;
 import com.gymai.backend.dto.UpdateSessionExerciseRequest;
 import com.gymai.backend.dto.UpdateSetRequest;
+import com.gymai.backend.entity.WorkoutEntryExercise;
 import com.gymai.backend.security.AccessGuard;
 import com.gymai.backend.service.WorkoutSessionService;
 
+import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import com.gymai.backend.dto.WorkoutHistoryDto;
 
@@ -95,10 +100,25 @@ public class WorkoutSessionController {
         return ResponseEntity.ok(workoutSessionService.updateSessionExercise(workoutEntryExerciseId, request));
     }
 
+    // ?removeFromWorkout=true also deletes the exercise from the saved workout this session came from.
+    // Without it (the default) only this session loses the exercise.
     @DeleteMapping("/exercises/{workoutEntryExerciseId}")
-    public ResponseEntity<Void> removeExerciseFromSession(@PathVariable Long workoutEntryExerciseId) {
-        guard.requireOwnedWorkoutEntryExercise(workoutEntryExerciseId);
-        workoutSessionService.removeExerciseFromSession(workoutEntryExerciseId);
+    public ResponseEntity<Void> removeExerciseFromSession(
+        @PathVariable Long workoutEntryExerciseId,
+        @RequestParam(defaultValue = "false") boolean removeFromWorkout
+    ) {
+        WorkoutEntryExercise ex = guard.requireOwnedWorkoutEntryExercise(workoutEntryExerciseId);
+
+        if (removeFromWorkout) {
+            // Only the user's own, non-predefined workouts can be changed.
+            try {
+                guard.requireEditableWorkout(ex.getWorkoutEntry().getWorkout().getId());
+            } catch (EntityNotFoundException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This workout can't be changed");
+            }
+        }
+
+        workoutSessionService.removeExerciseFromSession(workoutEntryExerciseId, removeFromWorkout);
         return ResponseEntity.noContent().build();
     }
 
