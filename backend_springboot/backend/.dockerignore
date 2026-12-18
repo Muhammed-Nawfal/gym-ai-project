@@ -1,0 +1,10 @@
+# Keep secrets and local junk out of the image (and out of the build context).
+.env
+**/application-secrets.properties
+target
+uploads
+.git
+.idea
+.vscode
+*.iml
+HELP.md

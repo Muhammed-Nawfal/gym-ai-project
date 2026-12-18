@@ -3,11 +3,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import client from "../../api/client";
-import type { StartWorkoutResponse } from "../../api/types";
-import { useAuth } from "../../context/AuthContext";
-import { appColors, dangerAlpha, goldAlpha, whiteAlpha } from "../../constants/appColors";
-import { showAlert } from "../../utils/alert";
+import client from "../api/client";
+import type { StartWorkoutResponse } from "../api/types";
+import { useAuth } from "../context/AuthContext";
+import { appColors, dangerAlpha, goldAlpha, whiteAlpha } from "../constants/appColors";
+import { showAlert } from "../utils/alert";
 
 const formatDuration = (ms: number) => {
   const totalMinutes = Math.max(1, Math.round(ms / 60000));

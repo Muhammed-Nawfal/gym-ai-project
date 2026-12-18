@@ -40,6 +40,9 @@ export default function Login() {
     } catch (err: any) {
       if (err.response && err.response.status === 401) {
         setError("Invalid email or password");
+      } else if (!err.response) {
+        // No response at all: offline, or the free-tier server is asleep and still booting.
+        setError("Can't reach the server. If it was idle it needs about a minute to wake up - try again shortly.");
       } else {
         setError("Something went wrong. Please try again.");
       }

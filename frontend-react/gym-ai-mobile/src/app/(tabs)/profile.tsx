@@ -22,6 +22,9 @@ export default function Profile() {
   const [formData, setFormData] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [imageUri, setImageUri] = useState<string | null>(null);
+  // Uploaded pictures live on the server's disk. On hosts with an ephemeral filesystem (e.g. Render's
+  // free tier) they vanish on restart, so a stored URL can 404 - fall back to initials instead of a blank circle.
+  const [brokenAvatarUrl, setBrokenAvatarUrl] = useState<string | null>(null);
 
   const fetchProfile = () => {
     client
@@ -85,6 +88,7 @@ export default function Profile() {
         },
       });
       setImageUri(null);
+      setBrokenAvatarUrl(null);
       fetchProfile();
     } catch (err) {
       console.error("Failed to upload profile picture:", err);
@@ -130,8 +134,12 @@ export default function Profile() {
         <TouchableOpacity style={styles.avatarWrap} onPress={handlePickImage}>
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.avatarImage} />
-          ) : user.profilePictureUrl ? (
-            <Image source={{ uri: resolveMediaUrl(user.profilePictureUrl) }} style={styles.avatarImage} />
+          ) : user.profilePictureUrl && user.profilePictureUrl !== brokenAvatarUrl ? (
+            <Image
+              source={{ uri: resolveMediaUrl(user.profilePictureUrl) }}
+              style={styles.avatarImage}
+              onError={() => setBrokenAvatarUrl(user.profilePictureUrl)}
+            />
           ) : (
             <View style={styles.avatarInitials}>
               <Text style={styles.avatarInitialsText}>

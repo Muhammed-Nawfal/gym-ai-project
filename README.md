@@ -113,7 +113,10 @@ cd backend_springboot/backend
 cd frontend-react/gym-ai-mobile
 npm test
 ```
-The backend suite covers login/registration, ownership checks (one user can't read or change another user's data), profile picture upload rules, CORS, and the core log-a-workout flow.
+The backend suite covers login/registration, ownership checks (one user can't read or change another user's data), profile picture upload rules, CORS, the health endpoint, and the core log-a-workout flow.
+
+### Deploying (web link / installable PWA)
+The web build is installable ("Add to Home Screen") and the backend ships as a Docker image. See [DEPLOYMENT.md](DEPLOYMENT.md) for the step-by-step guide (Render + Supabase + any static host).
 
 ### Legacy web client (optional)
 ```

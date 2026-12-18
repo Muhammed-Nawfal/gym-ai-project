@@ -475,7 +475,7 @@ export default function WorkoutScreen() {
                       badges={[`${h.totalSets} sets`, `${Math.round(h.totalVolume)} kg volume`]}
                       onPress={() =>
                         router.push({
-                          pathname: "/workout-history/[id]",
+                          pathname: "/workout-history",
                           params: { id: String(h.workoutEntryId), completedAt: h.completedAt },
                         })
                       }

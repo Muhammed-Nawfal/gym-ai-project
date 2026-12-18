@@ -49,4 +49,12 @@ client.interceptors.response.use(
   }
 );
 
+/**
+ * Fire-and-forget ping that wakes a sleeping free-tier backend (e.g. Render, ~1 min cold start)
+ * as soon as the app opens, so it is usually ready by the time the user has typed their login.
+ */
+export const wakeBackend = () => {
+  client.get("/api/health", { timeout: 120000 }).catch(() => {});
+};
+
 export default client;
