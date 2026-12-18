@@ -38,10 +38,12 @@ public class WorkoutService {
     private final WorkoutEntryRepository workoutEntryRepository;
     
 
+    @Transactional(readOnly = true)
     public List<WorkoutListDto> getUserWorkouts(Long userId){
         return workoutRepository.findByUserId(userId).stream().map(this::toListDto).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<WorkoutListDto> getPredefinedWorkouts(){
         return workoutRepository.findByIsPredefinedTrue().stream().map(this::toListDto).toList();
     }
@@ -201,6 +203,9 @@ public class WorkoutService {
     }
 
 
+    // Needs its own transaction: it reads lazy collections, and Jack's tools call this from a background thread
+    // where no request-scoped database session exists (that failed with LazyInitializationException).
+    @Transactional(readOnly = true)
     public WorkoutDetailDto getWorkoutDetail(Long workoutId) {
         Workout workout = workoutRepository.findById(workoutId)
             .orElseThrow(() -> new RuntimeException("Workout not found"));

@@ -58,13 +58,22 @@ public class ChatService {
         userMessage.setChat(chat);
         userMessage.setRole(ChatRole.USER);
         userMessage.setContent(messageText);
-        chatMessageRepository.save(userMessage);
+        ChatMessage savedUserMessage = chatMessageRepository.save(userMessage);
+
+        // If Jack's memory was lost in a restart, this is what he is re-taught. It is only read when the agent
+        // has no session for this chat, so a normal message never loads it. The message being sent right now is
+        // left out, because it is passed to the agent separately.
+        java.util.function.Supplier<List<GymAgentService.ChatTurn>> history = () ->
+            chatMessageRepository.findByChatIdOrderByCreatedAtAsc(chat.getId()).stream()
+                .filter(m -> !m.getId().equals(savedUserMessage.getId()))
+                .map(m -> new GymAgentService.ChatTurn(m.getRole() == ChatRole.USER, m.getContent()))
+                .toList();
 
         if (chat.getTitle() == null) {
             chat.setTitle(messageText.length() > 40 ? messageText.substring(0, 40) + "..." : messageText);
         }
 
-        ChatResult result = gymAgentService.chat(String.valueOf(user.getId()), chat.getId(), messageText, insightId);
+        ChatResult result = gymAgentService.chat(String.valueOf(user.getId()), chat.getId(), messageText, insightId, history);
 
         ChatMessage assistantMessage = new ChatMessage();
         assistantMessage.setChat(chat);

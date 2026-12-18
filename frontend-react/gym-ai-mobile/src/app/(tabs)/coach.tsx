@@ -6,6 +6,7 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -32,12 +33,40 @@ const markdownStyles = {
   ordered_list: { marginVertical: 2 },
   list_item: { marginBottom: 2 },
   hr: { backgroundColor: whiteAlpha(0.1), height: 1, marginVertical: 8 },
+  // Tables: the chat column is narrow on a phone, so columns get a minimum width and the table scrolls sideways.
+  table: { borderWidth: 1, borderColor: whiteAlpha(0.12), borderRadius: 6, marginVertical: 6 },
+  thead: { backgroundColor: whiteAlpha(0.06) },
+  th: { minWidth: 96, padding: 8, fontWeight: "700" as const, color: appColors.gold },
+  td: { minWidth: 96, padding: 8 },
+  tr: { borderBottomWidth: 1, borderColor: whiteAlpha(0.1), flexDirection: "row" as const },
   code_inline: {
     backgroundColor: whiteAlpha(0.08),
     color: appColors.ink,
     paddingHorizontal: 4,
     borderRadius: 4,
   },
+};
+
+// Plain text of a markdown node, used to spot the narrow "#" / row-number column.
+const nodeText = (node: any): string =>
+  typeof node?.content === "string" ? node.content : (node?.children ?? []).map(nodeText).join("");
+
+const markdownRules = {
+  table: (node: any, children: any, _parent: any, styles: any) => (
+    <ScrollView key={node.key} horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
+      <View style={styles.table}>{children}</View>
+    </ScrollView>
+  ),
+  th: (node: any, children: any, _parent: any, styles: any) => (
+    <View key={node.key} style={[styles.th, node.index === 0 && /^(#|\d+)$/.test(nodeText(node).trim()) && { minWidth: 0, width: 36 }]}>
+      {children}
+    </View>
+  ),
+  td: (node: any, children: any, _parent: any, styles: any) => (
+    <View key={node.key} style={[styles.td, node.index === 0 && /^(#|\d+)$/.test(nodeText(node).trim()) && { minWidth: 0, width: 36 }]}>
+      {children}
+    </View>
+  ),
 };
 
 let nextLocalId = -1;
@@ -281,7 +310,9 @@ export default function CoachScreen() {
 
             <View style={styles.assistantColumn}>
             <View style={[styles.bubble, styles.assistantBubble]}>
-                <Markdown style={markdownStyles}>{item.content}</Markdown>
+                <Markdown style={markdownStyles} rules={markdownRules}>
+                    {item.content?.trim() ? item.content : "(No reply came back. Please ask again.)"}
+                </Markdown>
             </View>
 
             {item.proposedWorkoutPlan?.workouts.map((workout, workoutIndex) => {

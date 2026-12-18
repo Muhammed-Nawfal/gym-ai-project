@@ -53,7 +53,7 @@ public class WorkoutPlanGeneratorAgent {
                         workoutCountTool, currentActiveSessionTool)
                 .generateContentConfig(
                     GenerateContentConfig.builder()
-                        .maxOutputTokens(2048)
+                        .maxOutputTokens(8192)
                         .build()
                 )
                 .build();

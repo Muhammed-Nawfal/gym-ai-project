@@ -53,6 +53,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 public class GymAgentService {
@@ -215,7 +216,9 @@ public class GymAgentService {
                         injurySpecialistTool, workoutPlanGeneratorTool, progressInsightAgentTool, proposeWorkoutPlanTool, resolveInsightTool)
                 .generateContentConfig(
                     GenerateContentConfig.builder()
-                        .maxOutputTokens(1536)
+                        // Thinking tokens count toward this cap. A multi-day plan passed to proposeWorkoutPlan is a
+                        // large tool call, and 1536 was cutting it off and leaving the reply empty.
+                        .maxOutputTokens(8192)
                         .build()
                 )
                 .build();
@@ -534,7 +537,8 @@ public class GymAgentService {
                     + "LEG, CORE — whichever that exercise primarily targets. Set secondaryMuscleGroup the same way "
                     + "if there's an obvious secondary target, otherwise omit it. This is required even for "
                     + "exercises you're confident already exist, since it's used to create the exercise in the "
-                    + "library on the rare case it doesn't.",
+                    + "library on the rare case it doesn't. targetReps must be ONE whole number: saved workouts "
+                    + "can't store a range, so for a range like 6-8 pass the top of it (8).",
                     name = "workouts") List<ProposedWorkoutDto> workouts
         )
     {
@@ -558,18 +562,59 @@ public class GymAgentService {
         return Map.of("status", "Surfaced a confirm button for the user.");
     }
 
+    /** One earlier message of a chat, as saved in the database. */
+    public record ChatTurn(boolean fromUser, String text) {}
+
+    /**
+     * Finds the agent's in-memory session for a chat, or creates it. Sessions only live in RAM, so after the
+     * server restarts (Render's free tier sleeps and wakes) the session is gone while the saved chat is not.
+     * When that happens the saved messages are replayed into the new session, so Jack still knows what was
+     * said, such as a workout plan he drafted. {@code history} is only read when a session has to be rebuilt.
+     */
+    public Session openSession(String userId, String sessionId, Map<String, Object> initialState,
+                               Supplier<List<ChatTurn>> history) {
+        Session existing = runner.sessionService()
+            .getSession(runner.appName(), userId, sessionId, Optional.empty())
+            .blockingGet();
+        if (existing != null) {
+            return existing;
+        }
+
+        Session created = runner.sessionService()
+            .createSession(runner.appName(), userId, initialState, sessionId)
+            .blockingGet();
+
+        List<ChatTurn> turns = history.get();
+        int replayed = 0;
+        for (ChatTurn turn : turns) {
+            if (turn.text() == null || turn.text().isBlank()) continue; // failed turns saved an empty reply
+            Event event = Event.builder()
+                .id(Event.generateEventId())
+                .invocationId("restored-" + sessionId)
+                .author(turn.fromUser() ? "user" : runner.agent().name())
+                .content(Content.builder()
+                    .role(turn.fromUser() ? "user" : "model")
+                    .parts(List.of(Part.fromText(turn.text())))
+                    .build())
+                .build();
+            runner.sessionService().appendEvent(created, event).blockingGet();
+            replayed++;
+        }
+        logger.info("=== [chat] restored session {} with {} earlier messages", sessionId, replayed);
+        return created;
+    }
+
     public ChatResult chat(String userId, Long chatId, String message, Long insightId) {
+        return chat(userId, chatId, message, insightId, List::of);
+    }
+
+    public ChatResult chat(String userId, Long chatId, String message, Long insightId, Supplier<List<ChatTurn>> history) {
         String sessionId = String.valueOf(chatId);
         Map<String, Object> initialState = insightId != null
             ? Map.of("userId", userId, "insightId", String.valueOf(insightId))
             : Map.of("userId", userId);
 
-
-        Session session = runner.sessionService()
-            .getSession(runner.appName(), userId, sessionId, Optional.empty())
-            .switchIfEmpty(Maybe.defer(() ->
-                runner.sessionService().createSession(runner.appName(), userId, initialState, sessionId).toMaybe()))
-            .blockingGet();
+        Session session = openSession(userId, sessionId, initialState, history);
 
         logger.info("=== [chat debug] session {} has {} prior events before sending: \"{}\"",
                 sessionId, session.events().size(), message);
@@ -589,8 +634,15 @@ public class GymAgentService {
 
         StringBuilder reply = new StringBuilder();
         events.blockingForEach(event -> {
-            if(event.finalResponse())
+            if(event.finalResponse()) {
                 reply.append(event.stringifyContent());
+                // A final event with no text usually means the model hit its token limit or the API returned an error.
+                if (event.stringifyContent().isBlank()) {
+                    logger.warn("=== [chat] empty final response in chat {}: author={} finishReason={} errorCode={} errorMessage={} usage={}",
+                            sessionId, event.author(), event.finishReason().orElse(null), event.errorCode().orElse(null),
+                            event.errorMessage().orElse(null), event.usageMetadata().orElse(null));
+                }
+            }
         });
 
         Session updatedSession = runner.sessionService()
@@ -602,7 +654,15 @@ public class GymAgentService {
         Object resolvableInsight = updatedSession.state().get("resolvableInsight");
         updatedSession.state().remove("resolvableInsight");
 
-        return new ChatResult(reply.toString(), proposedPlan, resolvableInsight);
+        String replyText = reply.toString();
+        if (replyText.isBlank()) {
+            // Never hand the app an empty chat bubble.
+            replyText = proposedPlan != null
+                ? "Your plan is ready. Review it below and tap \"Apply to my workouts\" to save it."
+                : "Sorry, I couldn't put a reply together for that. Please try asking again.";
+        }
+
+        return new ChatResult(replyText, proposedPlan, resolvableInsight);
     }
 
     public record ChatResult(String reply, Object proposedWorkoutPlan, Object resolvableInsight) {}
