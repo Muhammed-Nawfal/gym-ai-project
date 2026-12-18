@@ -6,6 +6,7 @@ import client from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import DialogBoxModal from "./DialogBoxModal";
 import { appColors, blackAlpha, goldAlpha, whiteAlpha } from "../constants/appColors";
+import { showAlert } from "../utils/alert";
 
 type WorkoutDetailModalProps = {
   workoutId: number;
@@ -61,9 +62,21 @@ const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
       await client.delete(`/api/workout/${workoutId}`, { headers: { Authorization: `Bearer ${token}` } });
       onClose();
       onDelete();
-    } catch {
-      setError("Failed");
+    } catch (err: any) {
+      // The server explains why (e.g. the workout still has logged sessions).
+      setError(err?.response?.data?.error ?? "Couldn't delete this workout. Please try again.");
     }
+  };
+
+  const confirmDeleteWorkout = () => {
+    showAlert(
+      "Delete this workout?",
+      "This removes the workout from your routine. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: handleDeleteWorkout },
+      ]
+    );
   };
 
   return (
@@ -74,12 +87,13 @@ const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
       icon={<Dumbbell color={appColors.gold} />}
       headerActions={
         canEdit ? (
-          <TouchableOpacity style={styles.deleteButton} onPress={handleDeleteWorkout}>
+          <TouchableOpacity style={styles.deleteButton} onPress={confirmDeleteWorkout}>
             <Trash2 color={appColors.danger} size={16} />
           </TouchableOpacity>
         ) : undefined
       }
     >
+      {error ? <Text style={styles.error}>{error}</Text> : null}
       {loading && <Text style={styles.muted}>Loading exercises...</Text>}
 
       {workoutDetail?.description && <Text style={[styles.muted, { marginBottom: 12 }]}>{workoutDetail.description}</Text>}
@@ -153,7 +167,6 @@ const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
         </TouchableOpacity>
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
     </DialogBoxModal>
   );
 };
@@ -286,7 +299,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: appColors.danger,
-    marginTop: 12,
+    marginBottom: 12,
   },
 });
 

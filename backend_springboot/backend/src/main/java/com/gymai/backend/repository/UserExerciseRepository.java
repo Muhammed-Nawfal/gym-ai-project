@@ -10,6 +10,8 @@ import com.gymai.backend.entity.UserExercise;
 
 @Repository
 public interface UserExerciseRepository extends JpaRepository<UserExercise, Long>{
+
+    boolean existsByExerciseId(Long exerciseId);
     
     Optional<UserExercise> findByUserIdAndExerciseId(Long userId, Long exerciseId);
 

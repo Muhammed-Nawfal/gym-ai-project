@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.gymai.backend.dto.UserResponse;
 import com.gymai.backend.entity.User;
+import com.gymai.backend.security.AccessGuard;
 import com.gymai.backend.service.UserService;
 
 @RestController
@@ -27,15 +28,18 @@ import com.gymai.backend.service.UserService;
 public class UserController {
 
     private final UserService userService;
+    private final AccessGuard guard;
 
-    public UserController(UserService userService){
+    public UserController(UserService userService, AccessGuard guard){
         this.userService = userService;
+        this.guard = guard;
     }
     
 
     //Get user by id
     @GetMapping("/{id}")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Long id){
+        guard.requireSelf(id);
         User user = userService.getUserById(id);
         return ResponseEntity.ok(userService.toUserResponse(user));
     }
@@ -64,15 +68,6 @@ public class UserController {
 
         if(file.isEmpty()){
             return ResponseEntity.badRequest().build();
-        }
-
-        String contentType = file.getContentType();
-        if(contentType == null || !contentType.startsWith("image/")){
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "File must be an image"
-
-            );
         }
 
         if(file.getSize()> 5*1024*1024){

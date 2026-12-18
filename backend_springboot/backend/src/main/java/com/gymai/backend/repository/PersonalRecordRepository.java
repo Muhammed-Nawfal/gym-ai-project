@@ -11,6 +11,8 @@ import com.gymai.backend.entity.PersonalRecord;
 @Repository
 public interface PersonalRecordRepository extends JpaRepository<PersonalRecord, Long> {
 
+    boolean existsByExerciseId(Long exerciseId);
+
     Optional<PersonalRecord> findByUserIdAndExerciseId(Long userId, Long exerciseId);
 
     List<PersonalRecord> findByUserIdOrderByWeightDesc(Long userId);

@@ -95,12 +95,15 @@ public class AuthService {
 
         String identifier = request.getEmail().trim();
 
-        User user = userRepository.findByEmail(identifier)
-            .orElseGet(() -> userRepository.findByUserName(identifier)
-            .orElseThrow(() -> new RuntimeException("User not found")));
+        // Emails are stored lower-cased at registration, so look them up the same way.
+        User user = userRepository.findByEmail(identifier.toLowerCase())
+            .or(() -> userRepository.findByUserName(identifier))
+            .orElse(null);
 
-        if(!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())){
-            throw new RuntimeException("Username or password incorrect");
+        // One message for "no such user" and "wrong password" so the response doesn't reveal
+        // which accounts exist. 401 is what the app expects to show "Invalid email or password".
+        if(user == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())){
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
         }
 
         String token = jwtUtils.generateToken(user.getEmail());

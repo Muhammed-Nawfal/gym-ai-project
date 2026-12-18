@@ -19,6 +19,7 @@ import com.gymai.backend.dto.StartWorkoutRequest;
 import com.gymai.backend.dto.StartWorkoutResponse;
 import com.gymai.backend.dto.UpdateSessionExerciseRequest;
 import com.gymai.backend.dto.UpdateSetRequest;
+import com.gymai.backend.security.AccessGuard;
 import com.gymai.backend.service.WorkoutSessionService;
 
 import lombok.RequiredArgsConstructor;
@@ -30,46 +31,58 @@ import com.gymai.backend.dto.WorkoutHistoryDto;
 public class WorkoutSessionController {
 
     private final WorkoutSessionService workoutSessionService;
+    private final AccessGuard guard;
 
     @PostMapping("/start")
     public ResponseEntity<StartWorkoutResponse> startWorkoutSession(@RequestBody StartWorkoutRequest request) {
+        guard.requireSelf(request.getUserId());
+        if (request.getWorkoutId() != null) {
+            guard.requireReadableWorkout(request.getWorkoutId());
+        }
         return ResponseEntity.ok(workoutSessionService.startWorkout(request));
     }
 
     @PostMapping("/{workoutEntryId}/add-exercise")
     public ResponseEntity<SessionExerciseDto> addExerciseToSession(@PathVariable Long workoutEntryId, @RequestBody AddExerciseToSessionRequest ex) {
+        guard.requireOwnedWorkoutEntry(workoutEntryId);
         return ResponseEntity.ok(workoutSessionService.addExerciseToSession(workoutEntryId, ex));
     }
 
     @PostMapping("/{workoutEntryExerciseId}/add-set")
     public ResponseEntity<SessionSetDto> addSetToExerciseInSession(@PathVariable Long workoutEntryExerciseId) {
+        guard.requireOwnedWorkoutEntryExercise(workoutEntryExerciseId);
         return ResponseEntity.ok(workoutSessionService.addSetToExistingExercise(workoutEntryExerciseId));
     }
 
     @PutMapping("/{setId}/update-set")
     public ResponseEntity<SessionSetDto> updateSetInSession(@PathVariable Long setId, @RequestBody UpdateSetRequest request) {
+        guard.requireOwnedWorkoutEntrySet(setId);
         return ResponseEntity.ok(workoutSessionService.updateSet(setId, request));
     }
 
     @DeleteMapping("/{setId}/delete-set")
     public ResponseEntity<Void> deleteSetFromExercise(@PathVariable Long setId) {
+        guard.requireOwnedWorkoutEntrySet(setId);
         workoutSessionService.deleteSet(setId);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{workoutEntryId}/finish-workout")
     public ResponseEntity<Void> finishWorkoutSession(@PathVariable Long workoutEntryId) {
+        guard.requireOwnedWorkoutEntry(workoutEntryId);
         workoutSessionService.finishWorkoutSession(workoutEntryId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{workoutEntryId}")
     public ResponseEntity<StartWorkoutResponse> getWorkoutSession(@PathVariable Long workoutEntryId){
+        guard.requireOwnedWorkoutEntry(workoutEntryId);
         return ResponseEntity.ok(workoutSessionService.getSession(workoutEntryId));
     }
 
     @GetMapping("/user/{userId}/active")
     public ResponseEntity<StartWorkoutResponse> getOngoingWorkoutSession(@PathVariable Long userId){
+        guard.requireSelf(userId);
         return ResponseEntity.ok(workoutSessionService.getCurrentActiveSessionForUser(userId));
     }
 
@@ -78,28 +91,33 @@ public class WorkoutSessionController {
         @PathVariable Long workoutEntryExerciseId,
         @RequestBody UpdateSessionExerciseRequest request
     ) {
+        guard.requireOwnedWorkoutEntryExercise(workoutEntryExerciseId);
         return ResponseEntity.ok(workoutSessionService.updateSessionExercise(workoutEntryExerciseId, request));
     }
 
     @DeleteMapping("/exercises/{workoutEntryExerciseId}")
     public ResponseEntity<Void> removeExerciseFromSession(@PathVariable Long workoutEntryExerciseId) {
+        guard.requireOwnedWorkoutEntryExercise(workoutEntryExerciseId);
         workoutSessionService.removeExerciseFromSession(workoutEntryExerciseId);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{workoutEntryId}/discard")
     public ResponseEntity<Void> discardWorkoutSession(@PathVariable Long workoutEntryId) {
+        guard.requireOwnedWorkoutEntry(workoutEntryId);
         workoutSessionService.discardWorkoutSession(workoutEntryId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/user/{userId}/history")
     public ResponseEntity<List<WorkoutHistoryDto>> getWorkoutHistory(@PathVariable Long userId) {
+        guard.requireSelf(userId);
         return ResponseEntity.ok(workoutSessionService.getWorkoutHistoryForUser(userId));
     }
 
     @DeleteMapping("/{workoutEntryId}/history")
     public ResponseEntity<Void> deleteWorkoutHistoryEntry(@PathVariable Long workoutEntryId) {
+        guard.requireOwnedWorkoutEntry(workoutEntryId);
         workoutSessionService.deleteWorkoutHistoryEntry(workoutEntryId);
         return ResponseEntity.noContent().build();
     }

@@ -10,6 +10,7 @@ import com.gymai.backend.dto.SyncWorkoutExercisesRequest;
 import com.gymai.backend.dto.WorkoutExerciseRequest;
 import com.gymai.backend.dto.WorkoutExerciseResponse;
 import com.gymai.backend.entity.WorkoutExercise;
+import com.gymai.backend.security.AccessGuard;
 import com.gymai.backend.service.WorkoutExerciseService;
 
 import lombok.RequiredArgsConstructor;
@@ -20,11 +21,13 @@ import lombok.RequiredArgsConstructor;
 public class WorkoutExerciseController {
 
     private final WorkoutExerciseService workoutExerciseService;
+    private final AccessGuard guard;
 
     @GetMapping
     public ResponseEntity<List<WorkoutExerciseResponse>> getWorkoutExercises(
             @PathVariable Long workoutId
     ) {
+        guard.requireReadableWorkout(workoutId);
         List<WorkoutExerciseResponse> response =
             workoutExerciseService.getWorkoutExercises(workoutId)
                 .stream()
@@ -39,6 +42,7 @@ public class WorkoutExerciseController {
             @PathVariable Long workoutId,
             @RequestBody WorkoutExerciseRequest req
     ) {
+        guard.requireEditableWorkout(workoutId);
         WorkoutExercise we = workoutExerciseService.addExerciseToWorkout(workoutId, req);
         return ResponseEntity.ok(toResponse(we));
     }
@@ -48,6 +52,7 @@ public class WorkoutExerciseController {
             @PathVariable Long workoutExerciseId,
             @RequestBody WorkoutExerciseRequest req
     ) {
+        guard.requireEditableWorkoutExercise(workoutExerciseId);
         WorkoutExercise we = workoutExerciseService.updateWorkoutExercise(workoutExerciseId, req);
         return ResponseEntity.ok(toResponse(we));
     }
@@ -56,6 +61,7 @@ public class WorkoutExerciseController {
     public ResponseEntity<Void> removeWorkoutExercise(
             @PathVariable Long workoutExerciseId
     ) {
+        guard.requireEditableWorkoutExercise(workoutExerciseId);
         workoutExerciseService.removeWorkoutExercise(workoutExerciseId);
         return ResponseEntity.noContent().build();
     }
@@ -65,6 +71,7 @@ public class WorkoutExerciseController {
             @PathVariable Long workoutId,
             @RequestBody SyncWorkoutExercisesRequest req
     ) {
+        guard.requireEditableWorkout(workoutId);
         List<WorkoutExerciseResponse> response =
             workoutExerciseService.syncWorkoutExercises(workoutId, req)
                 .stream()

@@ -3,6 +3,7 @@ package com.gymai.backend.entity;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.gymai.backend.enums.MuscleGroup;
 
 import jakarta.persistence.*;
@@ -39,6 +40,9 @@ public class Exercise {
     @Column(name = "youtube_link")
     private String youtubeLink;
 
+    // Who created a custom exercise. Never sent to clients: the exercise list is shared
+    // between all users and the creator's profile is private.
+    @JsonIgnore
     @ManyToOne
     @JoinColumn(name = "created_by", nullable = true)
     private User createdBy;

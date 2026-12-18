@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.gymai.backend.dto.PersonalRecordDto;
 import com.gymai.backend.dto.PersonalRecordHistoryDto;
 import com.gymai.backend.dto.PersonalRecordStatsDto;
+import com.gymai.backend.security.AccessGuard;
 import com.gymai.backend.service.PersonalRecordService;
 
 import lombok.RequiredArgsConstructor;
@@ -21,9 +22,11 @@ import lombok.RequiredArgsConstructor;
 public class PersonalRecordController {
 
     private final PersonalRecordService personalRecordService;
+    private final AccessGuard guard;
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<PersonalRecordDto>> getPersonalRecords(@PathVariable Long userId) {
+        guard.requireSelf(userId);
         return ResponseEntity.ok(personalRecordService.getPersonalRecordsForUser(userId));
     }
 
@@ -31,11 +34,13 @@ public class PersonalRecordController {
     public ResponseEntity<List<PersonalRecordHistoryDto>> getPersonalRecordHistory(
         @PathVariable Long userId, @PathVariable Long exerciseId
     ) {
+        guard.requireSelf(userId);
         return ResponseEntity.ok(personalRecordService.getHistoryForExercise(userId, exerciseId));
     }
 
     @GetMapping("/user/{userId}/stats")
     public ResponseEntity<PersonalRecordStatsDto> getStats(@PathVariable Long userId) {
+        guard.requireSelf(userId);
         return ResponseEntity.ok(personalRecordService.getStatsForUser(userId));
     }
 }

@@ -4,7 +4,7 @@ import { Calendar, Edit2, LogOut, Save, User as UserIcon, X } from "lucide-react
 import React, { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import client from "../../api/client";
+import client, { resolveMediaUrl } from "../../api/client";
 import DropDownTextField from "../../components/DropDownTextField";
 import TextField from "../../components/TextField";
 import { useAuth } from "../../context/AuthContext";
@@ -12,6 +12,7 @@ import LoadingScreen from "../../components/LoadingScreen";
 import { Goal } from "../../types/Goal";
 import { SkillLevel } from "../../types/SkillLevel";
 import { appColors, goldAlpha } from "../../constants/appColors";
+import { buildProfilePictureForm } from "../../utils/uploads";
 
 export default function Profile() {
   const router = useRouter();
@@ -75,14 +76,8 @@ export default function Profile() {
   const handleUploadImage = async () => {
     if (!imageUri) return;
 
-    const uploadData = new FormData();
-    uploadData.append("file", {
-      uri: imageUri,
-      name: "profile-picture.jpg",
-      type: "image/jpeg",
-    } as any);
-
     try {
+      const uploadData = await buildProfilePictureForm(imageUri);
       await client.post("/api/users/me/profile-picture", uploadData, {
         headers: {
           "Content-Type": "multipart/form-data",
@@ -136,7 +131,7 @@ export default function Profile() {
           {imageUri ? (
             <Image source={{ uri: imageUri }} style={styles.avatarImage} />
           ) : user.profilePictureUrl ? (
-            <Image source={{ uri: user.profilePictureUrl }} style={styles.avatarImage} />
+            <Image source={{ uri: resolveMediaUrl(user.profilePictureUrl) }} style={styles.avatarImage} />
           ) : (
             <View style={styles.avatarInitials}>
               <Text style={styles.avatarInitialsText}>

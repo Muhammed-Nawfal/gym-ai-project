@@ -191,6 +191,11 @@ public class GymAgentService {
                     a SINGLE proposeWorkoutPlan call. Never split one approval across multiple calls, and never
                     save only some of the workouts the user approved while leaving the rest out.
 
+                    Calling proposeWorkoutPlan does NOT save anything yet: the app shows the user the plan with an
+                    "Apply to my workouts" button, and it is only saved when they tap it. So after calling it, say
+                    the plan is ready for them to review and that they can tap "Apply to my workouts" to save it.
+                    Never say you have already saved it.
+
                     If the user's message describes a stagnation insight Jack flagged (it will name a
                     specific exercise and describe the issue directly), treat this conversation as being about
                     that insight. Explain what's likely going on and concrete next steps, the same as you would

@@ -14,7 +14,6 @@ import {
 } from "lucide-react-native";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   Animated,
   ScrollView,
   StyleSheet,
@@ -28,6 +27,7 @@ import type { SessionExerciseDto, SessionSetDto, StartWorkoutResponse } from "..
 import { useAuth } from "../context/AuthContext";
 import ChooseExercisesModal from "./ChooseExercisesModal";
 import { appColors, blackAlpha, dangerAlpha, goldAlpha, whiteAlpha } from "../constants/appColors";
+import { showAlert } from "../utils/alert";
 
 type LogWorkoutPanelProps = {
   session: StartWorkoutResponse;
@@ -364,7 +364,7 @@ export default function LogWorkoutPanel({
   };
 
   const confirmRemoveExercise = (workoutEntryExerciseId: number, exerciseName: string) => {
-    Alert.alert(
+    showAlert(
       `Remove ${exerciseName}?`,
       "This removes it from this session only - it won't affect the workout's saved template.",
       [
@@ -670,7 +670,7 @@ export default function LogWorkoutPanel({
                             await saveSetInBackend(s.id, { completed: nextCompleted });
                           }}
                         >
-                          <Check color={s.completed ? appColors.gold : whiteAlpha(0.4)} size={16} />
+                          <Check color={s.completed ? appColors.gold : whiteAlpha(0.6)} size={16} />
                         </TouchableOpacity>
 
                         <TouchableOpacity style={{ flex: 0.6, alignItems: "center" }} onPress={() => deleteSet(s.id)}>
@@ -999,17 +999,24 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   setInput: {
-    backgroundColor: blackAlpha(0.4),
+    // Light-on-dark so the fields are visible against the black card.
+    backgroundColor: whiteAlpha(0.07),
+    borderWidth: 1,
+    borderColor: whiteAlpha(0.14),
     borderRadius: 6,
     color: appColors.white,
     textAlign: "center",
     paddingVertical: 6,
+    // Browsers give <input> a default minimum width that would otherwise push the
+    // Done/Delete buttons off the right edge of the row.
+    minWidth: 0,
   },
   doneButton: {
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: whiteAlpha(0.1),
+    borderColor: whiteAlpha(0.3),
+    backgroundColor: whiteAlpha(0.05),
     borderRadius: 8,
     paddingVertical: 8,
   },

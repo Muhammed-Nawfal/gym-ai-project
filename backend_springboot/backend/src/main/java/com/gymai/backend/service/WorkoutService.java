@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.gymai.backend.repository.UserRepository;
+import com.gymai.backend.repository.WorkoutEntryRepository;
 import com.gymai.backend.repository.WorkoutExerciseRepository;
 import com.gymai.backend.repository.WorkoutRepository;
 
@@ -34,6 +35,7 @@ public class WorkoutService {
     private final WorkoutRepository workoutRepository;
     private final UserRepository userRepository;
     private final WorkoutExerciseRepository workoutExerciseRepository;
+    private final WorkoutEntryRepository workoutEntryRepository;
     
 
     public List<WorkoutListDto> getUserWorkouts(Long userId){
@@ -52,6 +54,12 @@ public class WorkoutService {
     public void deleteWorkout(Long workoutId){
         if(!workoutRepository.existsById(workoutId)){
             throw new EntityNotFoundException("Workout not found with id: " + workoutId);
+        }
+        // Logged sessions point at this workout, so deleting it would break the user's history.
+        if (workoutEntryRepository.existsByWorkoutId(workoutId)) {
+            throw new IllegalStateException(
+                "This workout has sessions in your history, so it can't be deleted. "
+                + "Delete those sessions from your history first if you really want it gone.");
         }
         workoutRepository.deleteById(workoutId);
     }

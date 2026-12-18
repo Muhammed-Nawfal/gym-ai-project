@@ -9,6 +9,16 @@ const baseURL =
     default: "http://localhost:8080",
   });
 
+/**
+ * The server stores uploaded files as relative paths (e.g. "/uploads/profile-pictures/x.png").
+ * Images need a full URL, so prefix the API address. Absolute URLs pass through untouched.
+ */
+export const resolveMediaUrl = (path?: string | null): string | undefined => {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${baseURL}${path.startsWith("/") ? "" : "/"}${path}`;
+};
+
 const client = axios.create({
   baseURL,
 });

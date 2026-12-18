@@ -103,6 +103,18 @@ By default the app points at `http://localhost:8080` (or `10.0.2.2:8080` on the 
 
 > Running in the browser? Make sure your web origin is listed in `app.cors.allowed-origins` in `application.properties` (defaults include `localhost:4173`, `8081`, and `19006`).
 
+### Tests
+```
+# Backend (uses an in-memory H2 database - never touches your real DB)
+cd backend_springboot/backend
+./mvnw test
+
+# App logic (streak/date helpers, web alert behaviour) - Node's built-in runner, no extra packages
+cd frontend-react/gym-ai-mobile
+npm test
+```
+The backend suite covers login/registration, ownership checks (one user can't read or change another user's data), profile picture upload rules, CORS, and the core log-a-workout flow.
+
 ### Legacy web client (optional)
 ```
 cd frontend-react/frontend

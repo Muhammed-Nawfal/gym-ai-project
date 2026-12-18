@@ -19,6 +19,7 @@ import { useRegistration } from "../../context/RegistrationContext";
 import { Goal } from "../../types/Goal";
 import { SkillLevel } from "../../types/SkillLevel";
 import { appColors, goldAlpha } from "../../constants/appColors";
+import { buildProfilePictureForm } from "../../utils/uploads";
 
 export default function OnBoarding() {
   const router = useRouter();
@@ -99,15 +100,8 @@ export default function OnBoarding() {
       await setToken(token);
 
       if (imageUri) {
-        const uploadData = new FormData();
-        // React Native's fetch/FormData expects file parts as
-        // { uri, name, type } instead of a real File/Blob object, since
-        // there's no Blob-backed File API on-device the way a browser has.
-        uploadData.append("file", {
-          uri: imageUri,
-          name: "profile-picture.jpg",
-          type: "image/jpeg",
-        } as any);
+        // Native and web need different multipart bodies (see utils/uploads.ts).
+        const uploadData = await buildProfilePictureForm(imageUri);
 
         await client.post("/api/users/me/profile-picture", uploadData, {
           headers: {

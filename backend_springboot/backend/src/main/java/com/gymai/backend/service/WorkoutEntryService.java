@@ -16,10 +16,6 @@ public class WorkoutEntryService {
 
     private final WorkoutEntryRepository workoutEntryRepository;
 
-    public WorkoutEntry addWorkoutEntry(WorkoutEntry we){
-        return workoutEntryRepository.save(we);
-    }
-
     public List<WorkoutEntry> getWorkoutEntriesForUser(Long userID){
         return workoutEntryRepository.findByUserId(userID);
     }

@@ -2,7 +2,6 @@ import { Bot, Menu, MessageSquarePlus, Send, Sparkles, Trash2, X } from "lucide-
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Modal,
@@ -20,6 +19,7 @@ import { useAuth } from "../../context/AuthContext";
 import type { ChatMessageDto, ChatSummaryDto, ProposedWorkoutPlan } from "../../api/types";
 import { appColors, dangerAlpha, goldAlpha, whiteAlpha } from "../../constants/appColors";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { showAlert } from "../../utils/alert";
 
 const markdownStyles = {
   body: { color: appColors.ink, fontSize: 14.5, lineHeight: 20 },
@@ -113,7 +113,7 @@ export default function CoachScreen() {
     };
 
     const confirmDeleteChat = (chat: ChatSummaryDto) => {
-        Alert.alert("Delete chat?", "This can't be undone.", [
+        showAlert("Delete chat?", "This can't be undone.", [
         { text: "Cancel", style: "cancel" },
         {
             text: "Delete",
@@ -231,7 +231,7 @@ export default function CoachScreen() {
 
             const skipped = applyRes.data.skippedExercises;
             if (skipped && skipped.length > 0) {
-                Alert.alert(
+                showAlert(
                     "Some exercises weren't saved",
                     `These aren't in the exercise library yet, so they were left out:\n\n${skipped.join(", ")}`
                 );
@@ -409,6 +409,14 @@ export default function CoachScreen() {
                 onChangeText={setInput}
                 multiline
                 editable={!sending}
+                // On desktop web, Enter sends (Shift+Enter still adds a new line), like most chat apps.
+                onKeyPress={(e) => {
+                    const key = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
+                    if (Platform.OS === "web" && key.key === "Enter" && !key.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                }}
             />
             <TouchableOpacity
                 style={[styles.sendButton, (!input.trim() || sending) && styles.sendButtonDisabled]}

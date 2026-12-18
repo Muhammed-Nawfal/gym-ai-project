@@ -20,6 +20,7 @@ import com.gymai.backend.entity.Workout;
 import com.gymai.backend.entity.WorkoutExercise;
 import com.gymai.backend.repository.ExerciseRepository;
 import com.gymai.backend.repository.UserRepository;
+import com.gymai.backend.security.AccessGuard;
 import com.gymai.backend.service.WorkoutService;
 
 import lombok.RequiredArgsConstructor;
@@ -32,9 +33,11 @@ public class WorkoutController {
     private final WorkoutService workoutService;
     private final ExerciseRepository exerciseRepository;
     private final UserRepository userRepository;
+    private final AccessGuard guard;
 
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<WorkoutListDto>> getUserWorkouts(@PathVariable Long userId){
+        guard.requireSelf(userId);
         return ResponseEntity.ok(workoutService.getUserWorkouts(userId));
     }
 
@@ -45,22 +48,30 @@ public class WorkoutController {
 
     @PostMapping("/create")
     public ResponseEntity<Workout> createUserWorkout(@RequestBody Workout workout){
+        // Never trust the client for ownership or ids: the workout always belongs to the caller
+        // and starts empty (exercises are added through the workout-exercises endpoints).
+        workout.setId(null);
+        workout.setUser(guard.currentUser());
+        workout.setWorkoutExercises(new ArrayList<>());
         return ResponseEntity.ok(workoutService.createUserWorkout(workout));
     }
 
     @DeleteMapping("/{workoutId}")
     public ResponseEntity<Void> deleteWorkout(@PathVariable Long workoutId) {
+        guard.requireEditableWorkout(workoutId);
         workoutService.deleteWorkout(workoutId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{workoutId}/details")
     public ResponseEntity<WorkoutDetailDto> getWorkoutDetail(@PathVariable Long workoutId) {
+        guard.requireReadableWorkout(workoutId);
         return ResponseEntity.ok(workoutService.getWorkoutDetail(workoutId));
     }
 
     @PostMapping("/add-to-routine")
     public ResponseEntity<WorkoutListDto> addToRoutine(@RequestBody AddWorkoutToRoutineRequest req) {
+        guard.requireSelf(req.getUserId());
         return ResponseEntity.ok(workoutService.addTemplateToUserRoutine(req));
     }
 
@@ -70,6 +81,7 @@ public class WorkoutController {
         @RequestBody UpdateWorkoutRequest req,
         Authentication auth
     ) {
+        guard.requireEditableWorkout(workoutId);
         return ResponseEntity.ok(workoutService.updateWorkout(workoutId, req, auth));
     }
 

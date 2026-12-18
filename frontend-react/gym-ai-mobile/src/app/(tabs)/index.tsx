@@ -1,132 +1,136 @@
-import { AlertTriangle, Award, Calendar, Dumbbell, Plus, Target, TrendingUp, Zap } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { AlertTriangle, Award, Calendar, Dumbbell, Play, Plus, Target, TrendingUp, Zap } from "lucide-react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import client from "../../api/client";
 import StatsCard from "../../components/StatsCard";
 import { useAuth } from "../../context/AuthContext";
 import { appColors, goldAlpha } from "../../constants/appColors";
 import { CoachInsightDto, PersonalRecordDto, WorkoutHistoryDto } from "@/api/types";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import LoadingScreen from "../../components/LoadingScreen";
+import ErrorState from "../../components/ErrorState";
+import {
+  STREAK_DAYS_PER_WEEK,
+  computeWeeklyStreak,
+  daysWorkedOutThisWeek,
+  formatRelativeDate,
+  workoutsThisWeek,
+} from "../../utils/homeStats";
+import { showAlert } from "../../utils/alert";
 
+// Short labels: they have to fit inside a half-width stat card.
 const goalLabels: Record<string, string> = {
   CUTTING: "Cutting",
-  BULKING: "Bulking (Muscle Gain)",
-  BODY_RECOMPOSITION: "Body Recomposition",
+  BULKING: "Bulking",
+  BODY_RECOMPOSITION: "Recomp",
 };
 
-function startOfWeek(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diffToMonday = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diffToMonday);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function toDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10);
-}
-
-const STREAK_DAYS_PER_WEEK = 3;
-
-function daysWorkedOutByWeek(completedAtDates: string[]): Map<string, Set<string>> {
-  const byWeek = new Map<string, Set<string>>();
-  for (const iso of completedAtDates) {
-    const date = new Date(iso);
-    const weekKey = toDateKey(startOfWeek(date));
-    const dayKey = toDateKey(date);
-    if (!byWeek.has(weekKey)) byWeek.set(weekKey, new Set());
-    byWeek.get(weekKey)!.add(dayKey);
-  }
-  return byWeek;
-}
-
-// A week counts toward the streak once the user has hit STREAK_DAYS_PER_WEEK
-// distinct workout days in it. The current (in-progress) week never breaks
-// the streak just for not having hit the threshold yet - only a fully past
-// week that fell short does.
-function computeWeeklyStreak(completedAtDates: string[]): number {
-  const byWeek = daysWorkedOutByWeek(completedAtDates);
-  const cursor = startOfWeek(new Date());
-
-  let streak = 0;
-  if ((byWeek.get(toDateKey(cursor))?.size ?? 0) >= STREAK_DAYS_PER_WEEK) {
-    streak++;
-  }
-  cursor.setDate(cursor.getDate() - 7);
-  while ((byWeek.get(toDateKey(cursor))?.size ?? 0) >= STREAK_DAYS_PER_WEEK) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 7);
-  }
-  return streak;
-}
-
-function formatRelativeDate(isoString: string): string {
-  const target = new Date(isoString);
-  target.setHours(0, 0, 0, 0);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const diffDays = Math.round((today.getTime() - target.getTime()) / 86400000);
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return new Date(isoString).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
+// "loading" = first load, "ready" = we have a dashboard to show (even if a
+// refresh later fails), "error" = first load failed completely.
+type DashboardState = "loading" | "ready" | "error";
 
 export default function Home() {
-  const { token, user } = useAuth();
+  const { token, user, userError, refreshUser } = useAuth();
   const router = useRouter();
   const [totalWorkouts, setTotalWorkouts] = useState<number>(0);
   const [insights, setInsights] = useState<CoachInsightDto[]>([]);
   const [history, setHistory] = useState<WorkoutHistoryDto[]>([]);
   const [personalRecords, setPersonalRecords] = useState<PersonalRecordDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [dashboardState, setDashboardState] = useState<DashboardState>("loading");
+  const [failedRequests, setFailedRequests] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  // Guards against an older, slower request overwriting a newer one.
+  const latestRequest = useRef(0);
 
+  // A different account signed in: drop the previous account's numbers.
   useEffect(() => {
-    if (!user?.id) return;
-
-    Promise.allSettled([
-      client
-        .get(`/api/workout-entry/count/${user.id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((res) => setTotalWorkouts(res.data))
-        .catch((err) => console.error("Failed to fetch the count:", err)),
-
-      client
-        .get<CoachInsightDto[]>("/api/insights", {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((res) => setInsights(res.data))
-        .catch((err) => console.error("Failed to fetch insights", err)),
-
-      client
-        .get<WorkoutHistoryDto[]>(`/api/workout-sessions/user/${user.id}/history`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((res) => setHistory(res.data))
-        .catch((err) => console.error("Failed to fetch workout history", err)),
-
-      client
-        .get<PersonalRecordDto[]>(`/api/personal-records/user/${user.id}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        .then((res) => setPersonalRecords(res.data))
-        .catch((err) => console.error("Failed to fetch personal records", err)),
-    ]).finally(() => setLoading(false));
+    latestRequest.current++;
+    setTotalWorkouts(0);
+    setInsights([]);
+    setHistory([]);
+    setPersonalRecords([]);
+    setFailedRequests(0);
+    setDashboardState("loading");
   }, [user?.id]);
 
-  if (loading) {
+  const loadDashboard = useCallback(async () => {
+    if (!user?.id || !token) return;
+
+    const requestId = ++latestRequest.current;
+    const config = { headers: { Authorization: `Bearer ${token}` } };
+
+    const [count, insightsRes, historyRes, prsRes] = await Promise.allSettled([
+      client.get<number>(`/api/workout-entry/count/${user.id}`, config),
+      client.get<CoachInsightDto[]>("/api/insights", config),
+      client.get<WorkoutHistoryDto[]>(`/api/workout-sessions/user/${user.id}/history`, config),
+      client.get<PersonalRecordDto[]>(`/api/personal-records/user/${user.id}`, config),
+    ]);
+
+    if (requestId !== latestRequest.current) return;
+
+    if (count.status === "fulfilled") setTotalWorkouts(count.value.data);
+    if (insightsRes.status === "fulfilled") setInsights(insightsRes.value.data);
+    if (historyRes.status === "fulfilled") setHistory(historyRes.value.data);
+    if (prsRes.status === "fulfilled") setPersonalRecords(prsRes.value.data);
+
+    const failed = [count, insightsRes, historyRes, prsRes].filter((r) => r.status === "rejected").length;
+    setFailedRequests(failed);
+    // Only treat it as a hard error if nothing at all loaded the first time.
+    setDashboardState((prev) => (failed === 4 && prev === "loading" ? "error" : "ready"));
+  }, [user?.id, token]);
+
+  // Reload every time the Home tab regains focus, so stats, streak and
+  // recent lists reflect workouts logged on other tabs.
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboard();
+    }, [loadDashboard])
+  );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadDashboard();
+    setRefreshing(false);
+  }, [loadDashboard]);
+
+  const retryFirstLoad = useCallback(() => {
+    setDashboardState("loading");
+    loadDashboard();
+  }, [loadDashboard]);
+
+  // Profile still loading - or it failed (offline / server down): offer a retry
+  // instead of spinning forever.
+  if (!user) {
+    return userError ? (
+      <ErrorState
+        title="Can't reach the server"
+        message="We couldn't load your profile. Check your connection and try again."
+        onRetry={refreshUser}
+      />
+    ) : (
+      <LoadingScreen />
+    );
+  }
+
+  if (dashboardState === "loading") {
     return <LoadingScreen />;
   }
 
-  const weekStart = startOfWeek(new Date());
-  const thisWeekCount = history.filter((h) => new Date(h.completedAt) >= weekStart).length;
-  const streak = computeWeeklyStreak(history.map((h) => h.completedAt));
-  const daysThisWeek =
-    daysWorkedOutByWeek(history.map((h) => h.completedAt)).get(toDateKey(weekStart))?.size ?? 0;
+  if (dashboardState === "error") {
+    return (
+      <ErrorState
+        title="Couldn't load your dashboard"
+        message="Check your connection and try again."
+        onRetry={retryFirstLoad}
+      />
+    );
+  }
+
+  const completedAtDates = history.map((h) => h.completedAt);
+  const thisWeekCount = workoutsThisWeek(completedAtDates);
+  const streak = computeWeeklyStreak(completedAtDates);
+  const daysThisWeek = daysWorkedOutThisWeek(completedAtDates);
   const recentWorkouts = history.slice(0, 3);
   const recentPRs = [...personalRecords]
     .sort((a, b) => new Date(b.achievedAt).getTime() - new Date(a.achievedAt).getTime())
@@ -145,32 +149,36 @@ export default function Home() {
   };
 
   const dismissInsight = (insight: CoachInsightDto) => {
-    Alert.alert(
+    const performDismiss = async () => {
+      try {
+        await client.patch(`/api/insights/${insight.id}/resolve`, {}, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setInsights((prev) => prev.filter((i) => i.id !== insight.id));
+      } catch (err) {
+        console.error("Failed to dismiss insight:", err);
+        showAlert("Couldn't dismiss", "Something went wrong. Please try again.");
+      }
+    };
+
+    showAlert(
       "Dismiss this insight?",
       "You won't get this alert again once dismissed.",
       [
         { text: "Cancel", style: "cancel" },
-        {
-          text: "Dismiss",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await client.patch(`/api/insights/${insight.id}/resolve`, {}, {
-                headers: { Authorization: `Bearer ${token}` },
-              });
-              setInsights((prev) => prev.filter((i) => i.id !== insight.id));
-            } catch (err) {
-              console.error("Failed to dismiss insight:", err);
-            }
-          },
-        },
+        { text: "Dismiss", style: "destructive", onPress: performDismiss },
       ]
     );
   };
 
   return (
       <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={appColors.gold} colors={[appColors.gold]} />
+          }
+        >
         <View style={styles.brandRow}>
           <Image
             source={require("../../../assets/images/jackzilla-icon.jpg")}
@@ -183,6 +191,20 @@ export default function Home() {
             resizeMode="contain"
           />
         </View>
+
+        <Text style={styles.greeting}>
+          Welcome back{user.firstName ? ", " : ""}
+          {user.firstName ? <Text style={styles.greetingName}>{user.firstName}</Text> : null}
+        </Text>
+
+        {failedRequests > 0 && (
+          <View style={styles.banner}>
+            <Text style={styles.bannerText}>Some of your data couldn't be loaded.</Text>
+            <TouchableOpacity onPress={onRefresh}>
+              <Text style={styles.bannerLink}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         <View style={styles.statsGrid}>
           <StatsCard
@@ -213,6 +235,16 @@ export default function Home() {
             icon={<TrendingUp color={appColors.gold} size={18} />}
           />
         </View>
+
+        <TouchableOpacity
+          style={styles.startButton}
+          onPress={() => router.push("/workout")}
+          accessibilityRole="button"
+          accessibilityLabel="Start a workout"
+        >
+          <Play color={appColors.black} size={18} fill={appColors.black} />
+          <Text style={styles.startButtonText}>Start a workout</Text>
+        </TouchableOpacity>
 
         {insights.map((insight) => (
           <View key={insight.id} style={styles.insightRow}>
@@ -255,7 +287,7 @@ export default function Home() {
                       <Text style={styles.recentWorkoutName}>{entry.workoutName}</Text>
                       <Text style={styles.muted}>{formatRelativeDate(entry.completedAt)}</Text>
                     </View>
-                    <Text style={styles.listMetaMuted}>{entry.totalSets} sets</Text>
+                    <Text style={styles.listMetaMuted}>{entry.totalSets} {entry.totalSets === 1 ? "set" : "sets"}</Text>
                   </View>
                   {index < recentWorkouts.length - 1 && <View style={styles.listDivider} />}
                 </View>
@@ -324,6 +356,51 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
     gap: 16,
+  },
+  greeting: {
+    color: appColors.muted,
+    fontSize: 15,
+    marginTop: -4,
+  },
+  greetingName: {
+    color: appColors.white,
+    fontWeight: "600",
+  },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: goldAlpha(0.2),
+    backgroundColor: goldAlpha(0.06),
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  bannerText: {
+    color: appColors.muted,
+    fontSize: 13,
+    flex: 1,
+  },
+  bannerLink: {
+    color: appColors.gold,
+    fontWeight: "600",
+    fontSize: 13,
+    marginLeft: 12,
+  },
+  startButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: appColors.gold,
+    borderRadius: 12,
+    paddingVertical: 14,
+  },
+  startButtonText: {
+    color: appColors.black,
+    fontSize: 15,
+    fontWeight: "700",
   },
   h1: {
     color: appColors.white,

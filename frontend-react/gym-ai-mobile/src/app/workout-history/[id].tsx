@@ -1,12 +1,13 @@
 import { ChevronLeft, Dumbbell, Trash2 } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import client from "../../api/client";
 import type { StartWorkoutResponse } from "../../api/types";
 import { useAuth } from "../../context/AuthContext";
 import { appColors, dangerAlpha, goldAlpha, whiteAlpha } from "../../constants/appColors";
+import { showAlert } from "../../utils/alert";
 
 const formatDuration = (ms: number) => {
   const totalMinutes = Math.max(1, Math.round(ms / 60000));
@@ -83,13 +84,13 @@ export default function WorkoutHistoryDetailScreen() {
       router.back();
     } catch (err) {
       console.error("Error deleting workout history entry:", err);
-      Alert.alert("Couldn't delete", "Something went wrong deleting this workout. Try again.");
+      showAlert("Couldn't delete", "Something went wrong deleting this workout. Try again.");
       setDeleting(false);
     }
   };
 
   const confirmDelete = () => {
-    Alert.alert(
+    showAlert(
       "Delete this workout?",
       "This permanently removes it from your history. This can't be undone.",
       [

@@ -12,6 +12,7 @@ import com.gymai.backend.entity.WorkoutEntry;
 
 @Repository
 public interface WorkoutEntryRepository extends JpaRepository<WorkoutEntry, Long>{
+    boolean existsByWorkoutId(Long workoutId);
 
     List<WorkoutEntry> findByUserIdAndCompletedAt(Long userId, LocalDate completedAt);
     List<WorkoutEntry> findByUserId(Long userId);

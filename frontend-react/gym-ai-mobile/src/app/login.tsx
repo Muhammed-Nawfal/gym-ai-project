@@ -24,6 +24,11 @@ export default function Login() {
   const handleLogin = async () => {
     setError("");
 
+    if (!email.trim() || !password) {
+      setError("Enter your email and password");
+      return;
+    }
+
     try {
       const response = await client.post("/api/auth/login", {
         email,
