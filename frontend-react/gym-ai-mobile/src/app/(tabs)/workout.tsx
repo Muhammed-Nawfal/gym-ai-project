@@ -280,11 +280,15 @@ export default function WorkoutScreen() {
 
     const payload: AddWorkoutToRoutineRequest = { userId, workoutId };
 
+    // Errors are left to the dialog, which shows them next to the button. Only a successful add closes it.
     await client.post("/api/workout/add-to-routine", payload, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
-    fetchUserWorkouts();
+    await fetchUserWorkouts();
+    setDetailOpen(false);
+    setSelectedWorkoutId(null);
+    setSelectedWorkout(null);
   };
 
   const handleWorkoutClick = (workout: Workout) => {

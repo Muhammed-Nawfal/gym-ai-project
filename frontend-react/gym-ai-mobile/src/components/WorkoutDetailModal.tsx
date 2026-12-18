@@ -13,7 +13,8 @@ type WorkoutDetailModalProps = {
   isOpen: boolean;
   onClose: () => void;
   onStartWorkout: (workoutId: number) => void;
-  onAddToRoutine: (workoutId: number) => void;
+  // May return a promise: the dialog waits for it, and shows an error if it throws.
+  onAddToRoutine: (workoutId: number) => void | Promise<void>;
   onEditWorkout?: (workoutId: number) => void;
   onDelete: () => void;
   isPredefined: boolean;
@@ -33,6 +34,7 @@ const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
   const [workoutDetail, setWorkoutDetail] = useState<WorkoutDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !workoutId) return;
@@ -65,6 +67,21 @@ const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
     } catch (err: any) {
       // The server explains why (e.g. the workout still has logged sessions).
       setError(err?.response?.data?.error ?? "Couldn't delete this workout. Please try again.");
+    }
+  };
+
+  const handleAddToRoutine = async () => {
+    // Ignore extra taps while the request is running (a sleeping server can take a while to answer),
+    // otherwise the workout would be added more than once.
+    if (adding) return;
+    setError(null);
+    setAdding(true);
+    try {
+      await onAddToRoutine(workoutId);
+    } catch {
+      setError("Couldn't add this workout. Please try again.");
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -145,8 +162,12 @@ const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
 
       <View style={styles.buttonRow}>
         {isPredefined && (
-          <TouchableOpacity style={styles.btnPrimary} onPress={() => onAddToRoutine(workoutId)}>
-            <Text style={styles.btnPrimaryText}>Add to My Workouts</Text>
+          <TouchableOpacity
+            style={[styles.btnPrimary, adding && { opacity: 0.6 }]}
+            onPress={handleAddToRoutine}
+            disabled={adding}
+          >
+            <Text style={styles.btnPrimaryText}>{adding ? "Adding..." : "Add to My Workouts"}</Text>
           </TouchableOpacity>
         )}
 
