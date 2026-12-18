@@ -224,7 +224,7 @@ export default function Home() {
               <Text style={styles.insightMessage}>{insight.message}</Text>
               <View style={styles.insightActions}>
                 <TouchableOpacity onPress={() => askCoachAboutInsight(insight)}>
-                  <Text style={styles.insightActionGold}>Ask Coach</Text>
+                  <Text style={styles.insightActionGold}>Ask Jack</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => dismissInsight(insight)}>
                   <Text style={styles.insightActionMuted}>Dismiss</Text>

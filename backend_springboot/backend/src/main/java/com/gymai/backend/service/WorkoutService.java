@@ -164,11 +164,11 @@ public class WorkoutService {
             workout = new Workout();
             workout.setUser(me);
             workout.setIsPredefined(false);
-            // New workouts created via the coach get a visible marker, since without one a
+            // New workouts created via Jack get a visible marker, since without one a
             // freshly-created "Push Workout" is indistinguishable in the workout list from an
             // unrelated existing workout the user named the same thing.
-            if (!finalWorkoutName.endsWith("(Coach)")) {
-                finalWorkoutName = finalWorkoutName + " (Coach)";
+            if (!finalWorkoutName.endsWith("(Jack)")) {
+                finalWorkoutName = finalWorkoutName + " (Jack)";
             }
         }
 

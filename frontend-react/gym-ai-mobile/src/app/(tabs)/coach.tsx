@@ -354,7 +354,7 @@ export default function CoachScreen() {
         <SafeAreaView style={styles.container}>
         <View style={styles.header}>
             <Bot color={appColors.gold} size={30} />
-            <Text style={styles.headerTitle}>AI Coach</Text>
+            <Text style={styles.headerTitle}>Jack</Text>
             <TouchableOpacity style={styles.historyButton} onPress={openHistory}>
             <Menu color={appColors.muted} size={22} />
             </TouchableOpacity>
@@ -363,7 +363,7 @@ export default function CoachScreen() {
         {insightLinkedChat && (
             <View style={styles.insightHintBar}>
             <Text style={styles.insightHintText}>
-                This chat is about a coach insight — let your coach know when you're ready to mark it resolved.
+                This chat is about a coach insight — let Jack know when you're ready to mark it resolved.
             </Text>
             </View>
         )}
@@ -377,7 +377,7 @@ export default function CoachScreen() {
             <View style={styles.emptyState}>
                 <Sparkles color={appColors.gold} size={22} />
                 <Text style={styles.emptyStateText}>
-                Hey, I'm your AI coach. Ask me about your training, progress, or injuries - or tell
+                Hey, I'm Jack. Ask me about your training, progress, or injuries - or tell
                 me to build you a new workout plan.
                 </Text>
             </View>
@@ -396,14 +396,14 @@ export default function CoachScreen() {
             {sending && (
             <View style={styles.typingRow}>
                 <ActivityIndicator color={appColors.mutedDark} size="small" />
-                <Text style={styles.typingText}>Coach is thinking...</Text>
+                <Text style={styles.typingText}>Jack is thinking...</Text>
             </View>
             )}
 
             <View style={styles.inputRow}>
             <TextInput
                 style={styles.input}
-                placeholder="Ask your coach anything..."
+                placeholder="Ask Jack anything..."
                 placeholderTextColor={appColors.mutedDark}
                 value={input}
                 onChangeText={setInput}

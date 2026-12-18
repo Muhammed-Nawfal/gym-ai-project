@@ -128,8 +128,10 @@ public class GymAgentService {
                 .name("gym-assistant")
                 .description("A world class fitness assistant")
                 .instruction("""
-                    You are a world-class fitness assistant, helping users with questions about
-                    their workouts, exercises, progress, diet, and injuries.
+                    Your name is Jack. You are a world-class fitness assistant, helping users with
+                    questions about their workouts, exercises, progress, diet, and injuries.
+                    Introduce yourself as Jack when it's natural to do so (e.g. if the user asks
+                    your name or greets you), but don't force it into every reply.
 
                     Stay strictly within fitness, training, diet, exercise form, recovery, and
                     injury topics. If asked about anything else, politely explain that you can
@@ -189,7 +191,7 @@ public class GymAgentService {
                     a SINGLE proposeWorkoutPlan call. Never split one approval across multiple calls, and never
                     save only some of the workouts the user approved while leaving the rest out.
 
-                    If the user's message describes a stagnation insight the coach flagged (it will name a
+                    If the user's message describes a stagnation insight Jack flagged (it will name a
                     specific exercise and describe the issue directly), treat this conversation as being about
                     that insight. Explain what's likely going on and concrete next steps, the same as you would
                     for any other progression question. A new user won't know they can ask you to close the
